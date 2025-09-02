@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estadísticas de Béisbol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            color: #1e293b;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: grid;
+            gap: 1.5rem;
+            grid-template-columns: 1fr;
+        }
+        @media (min-width: 768px) {
+            .container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        .header {
+            grid-column: 1 / -1;
+            text-align: center;
+            margin-bottom: 0.5rem;
+        }
+        .nav-button-group {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        .nav-button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            color: white;
+            background-color: #3b82f6;
+            transition: background-color 0.2s;
+        }
+        .nav-button:hover {
+            background-color: #2563eb;
+        }
+        .nav-button.active {
+            background-color: #0f172a;
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        input, select {
+            flex: 1;
+            padding: 0.75rem;
+            border-radius: 0.5rem;
+            border: 1px solid #e2e8f0;
+            outline: none;
+        }
+        input:focus, select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+        }
+        button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-weight: bold;
+            color: white;
+            background-color: #3b82f6;
+            transition: background-color 0.2s;
+        }
+        button:hover {
+            background-color: #2563eb;
+        }
+        .stat-input {
+            margin-top: 1rem;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+        .stat-input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1.5rem;
+        }
+        th, td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        th {
+            background-color: #f8fafc;
+            font-weight: bold;
+            color: #475569;
+        }
+        .section-card {
+            background-color: #f8fafc;
+            padding: 1.5rem;
+            border-radius: 1rem;
+        }
+        .page-content {
+            grid-column: 1 / -1;
+        }
+        .hidden {
+            display: none;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 0.5rem;
+            max-height: 80vh;
+            overflow-y: auto;
+            max-width: 90%;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 p-4 sm:p-8">
+
+<div class="container">
+    <div class="header">
+        <h1 class="text-3xl font-bold text-center mb-2">Estadísticas de Béisbol</h1>
+        <p class="text-gray-500">Estado de Conexión: <span id="connectionStatus">Conectando...</span></p>
+        <p class="text-gray-500">ID de Usuario: <span id="userIdDisplay">Cargando...</span></p>
+    </div>
+    
+    <div class="nav-button-group">
+        <button id="rosterNav" class="nav-button active">Roster</button>
+        <button id="gameNav" class="nav-button">Juego</button>
+        <button id="statsNav" class="nav-button">Estadísticas Generales</button>
+        <button id="historyNav" class="nav-button">Historial de Juegos</button>
+    </div>
+
+    <!-- Página de Roster -->
+    <div id="rosterPage" class="page-content">
+        <div class="section-card">
+            <h2 class="text-xl font-semibold mb-4">Gestión del Roster del Equipo</h2>
+            <div class="p-4 bg-white rounded-lg mb-4 shadow-sm">
+                <h3 class="text-lg font-medium mb-2">Agregar Jugador</h3>
+                <div class="input-group">
+                    <input type="text" id="rosterPlayerInput" placeholder="Nombre - Número" class="flex-grow">
+                    <button onclick="addPlayerToRoster()">Agregar</button>
+                </div>
+            </div>
+            
+            <div>
+                <h3 class="text-lg font-medium mb-2">Lista del Roster (<span id="rosterCount">0</span> jugadores)</h3>
+                <ul id="rosterList" class="list-decimal list-inside space-y-2"></ul>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Página del Juego -->
+    <div id="gamePage" class="page-content hidden">
+        <div class="section-card">
+            <h2 class="text-xl font-semibold mb-4">Estadísticas del Juego Actual</h2>
+            <div id="activeGameSection" class="hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium">vs. <span id="opponentNameDisplay" class="font-bold"></span></h3>
+                    <button onclick="endGame()" class="bg-red-500 hover:bg-red-700 text-white py-2 px-4 rounded-lg">Terminar Juego</button>
+                </div>
+                <div id="lineupSection" class="p-4 bg-white rounded-lg mb-4 shadow-sm">
+                    <h4 class="text-lg font-medium mb-2">Lineup y Orden de Bateo</h4>
+                    <ul id="currentLineup" class="list-decimal list-inside space-y-1"></ul>
+                </div>
+                <div class="p-4 bg-white rounded-lg shadow-sm">
+                    <h4 class="text-lg font-medium mb-2">Bateador Actual: <span id="currentBatterName" class="font-bold"></span></h4>
+                    <div class="stat-input grid-cols-3">
+                        <button onclick="recordPlateAppearance('hit')">Hit</button>
+                        <button onclick="recordPlateAppearance('double')">Doble</button>
+                        <button onclick="recordPlateAppearance('triple')">Triple</button>
+                        <button onclick="recordPlateAppearance('homeRun')">Home Run</button>
+                        <button onclick="recordPlateAppearance('walk')">Boleto</button>
+                        <button onclick="recordPlateAppearance('out')">Out</button>
+                        <button onclick="recordPlateAppearance('strikeout')">K</button>
+                        <button onclick="recordPlateAppearance('hitByPitch')">Pelotazo</button>
+                        <button onclick="recordPlateAppearance('sacrifice')">Sacrificio</button>
+                    </div>
+                    <div class="flex justify-end mt-4 gap-2">
+                        <button onclick="showSubstituteModal()">Sustituir Jugador</button>
+                    </div>
+                </div>
+                <div class="mt-4">
+                    <h4 class="text-lg font-medium mb-2">Resumen del Juego</h4>
+                    <table id="currentGameStatsTable">
+                        <thead>
+                            <tr>
+                                <th class="text-xs">Jugador</th>
+                                <th class="text-xs">AB</th>
+                                <th class="text-xs">H</th>
+                                <th class="text-xs">BB</th>
+                                <th class="text-xs">AVG</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Filas del juego actual -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div id="newGamePrompt" class="text-center">
+                <button id="newGameButton" class="w-full mb-4">Iniciar Nuevo Juego</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Página de Estadísticas Generales -->
+    <div id="statsPage" class="page-content hidden">
+        <div class="section-card">
+            <h2 class="text-xl font-semibold mb-4">Estadísticas Totales (Carrera)</h2>
+            <table id="totalStatsTable">
+                <thead>
+                    <tr>
+                        <th class="text-xs">Jugador</th>
+                        <th class="text-xs">Juegos</th>
+                        <th class="text-xs">AB</th>
+                        <th class="text-xs">H</th>
+                        <th class="text-xs">2B</th>
+                        <th class="text-xs">3B</th>
+                        <th class="text-xs">HR</th>
+                        <th class="text-xs">BB</th>
+                        <th class="text-xs">K</th>
+                        <th class="text-xs">OUT</th>
+                        <th class="text-xs">AVG</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filas de las estadísticas totales -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- Página de Historial de Juegos -->
+    <div id="historyPage" class="page-content hidden">
+        <div class="section-card">
+            <h2 class="text-xl font-semibold mb-4">Historial de Juegos Anteriores</h2>
+            <button onclick="deleteAllGames()" class="bg-red-500 hover:bg-red-700 text-white font-bold py-2 px-4 rounded-lg mb-4">Borrar todo el historial de juegos</button>
+            <ul id="gameHistoryList" class="space-y-2"></ul>
+        </div>
+    </div>
+
+    <!-- Modal para seleccionar los 9 abridores -->
+    <div id="startersModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Selecciona los 9 Jugadores Abridores</h3>
+            <p class="text-gray-600 mb-2">Elige un jugador para cada posición en el orden de bateo.</p>
+            <div id="startersLineup" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4"></div>
+            <button onclick="setStarters()" class="w-full">Confirmar Lineup</button>
+        </div>
+    </div>
+
+    <!-- Modal para sustituir jugadores -->
+    <div id="substituteModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Sustituir Jugador</h3>
+            <div class="flex gap-4 mb-4">
+                <div class="flex-1">
+                    <label for="playerToReplaceSelect" class="block font-medium mb-2">Jugador a reemplazar</label>
+                    <select id="playerToReplaceSelect" class="w-full"></select>
+                </div>
+                <div class="flex-1">
+                    <label for="substitutePlayerSelect" class="block font-medium mb-2">Jugador que entra</label>
+                    <select id="substitutePlayerSelect" class="w-full"></select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-2">
+                <button onclick="hideSubstituteModal()" class="bg-gray-500 hover:bg-gray-700">Cancelar</button>
+                <button onclick="performSubstitution()">Sustituir</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para iniciar nuevo juego -->
+    <div id="newGameModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Nuevo Juego</h3>
+            <div class="input-group mb-4">
+                <input type="text" id="opponentInput" placeholder="Nombre del Equipo Contrario" class="w-full">
+            </div>
+            <div class="flex justify-end">
+                <button onclick="startNewGameProcess()" class="w-full">Siguiente</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para las estadísticas del juego terminado -->
+    <div id="endGameModal" class="modal hidden">
+        <div class="modal-content">
+            <h3 class="text-xl font-bold mb-4">Estadísticas del Juego Terminado</h3>
+            <h4 class="text-lg font-medium mb-2">vs. <span id="endGameOpponentName"></span></h4>
+            <table id="endGameStatsTable">
+                <thead>
+                    <tr>
+                        <th class="text-xs">Jugador</th>
+                        <th class="text-xs">AB</th>
+                        <th class="text-xs">H</th>
+                        <th class="text-xs">2B</th>
+                        <th class="text-xs">3B</th>
+                        <th class="text-xs">HR</th>
+                        <th class="text-xs">BB</th>
+                        <th class="text-xs">K</th>
+                        <th class="text-xs">OUT</th>
+                        <th class="text-xs">AVG</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Filas de las estadísticas del juego terminado -->
+                </tbody>
+            </table>
+            <div class="flex justify-center mt-6">
+                <button onclick="hideEndGameModal()" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script type="module">
+    // Import the functions you need from the SDKs you need
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, runTransaction, updateDoc, deleteField, collection, getDocs, writeBatch } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    import { setLogLevel } from "https://www.gstatic.com/firebasejs/12.2.1/firebase-firestore.js";
+    setLogLevel('debug');
+
+    // Variables globales proporcionadas por el entorno
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+    
+    // ** PEGA TU CONFIGURACIÓN DE FIREBASE AQUÍ **
+    // Esta es tu configuración personal, es crucial para que la app se conecte.
+    const firebaseConfig = {
+      apiKey: "AIzaSyB1_BlBgKjqKTOjlGIV4X24Qyjg5yu-KDM",
+      authDomain: "estadistica-cerveceros.firebaseapp.com",
+      projectId: "estadistica-cerveceros",
+      storageBucket: "estadistica-cerveceros.firebasestorage.app",
+      messagingSenderId: "113106477793",
+      appId: "1:113106477793:web:01d7737b125418bc210da0"
+    };
+
+    const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+    let db;
+    let auth;
+    let userId;
+    let currentGameId = null;
+    let opponentName = null;
+    
+    let roster = {}; // Lista completa de jugadores
+    let currentGameStats = {}; // Estadísticas del juego actual
+    let currentLineup = []; // Los 9 jugadores en el juego
+    let currentBatterIndex = 0; // Índice del jugador actual en el lineup
+    let totalStats = {}; // Estadísticas totales
+
+    // Elementos del DOM
+    const pages = {
+        roster: document.getElementById('rosterPage'),
+        game: document.getElementById('gamePage'),
+        stats: document.getElementById('statsPage'),
+        history: document.getElementById('historyPage')
+    };
+    const navButtons = {
+        roster: document.getElementById('rosterNav'),
+        game: document.getElementById('gameNav'),
+        stats: document.getElementById('statsNav'),
+        history: document.getElementById('historyNav')
+    };
+    const rosterList = document.getElementById('rosterList');
+    const rosterCountSpan = document.getElementById('rosterCount');
+    const currentGameStatsTableBody = document.querySelector('#currentGameStatsTable tbody');
+    const totalStatsTableBody = document.querySelector('#totalStatsTable tbody');
+    const endGameStatsTableBody = document.querySelector('#endGameStatsTable tbody');
+    const userIdDisplay = document.getElementById('userIdDisplay');
+    const connectionStatusSpan = document.getElementById('connectionStatus');
+    const newGameButton = document.getElementById('newGameButton');
+    const newGameModal = document.getElementById('newGameModal');
+    const opponentInput = document.getElementById('opponentInput');
+    const startersModal = document.getElementById('startersModal');
+    const startersLineupDiv = document.getElementById('startersLineup');
+    const lineupSection = document.getElementById('lineupSection');
+    const currentLineupDisplay = document.getElementById('currentLineup');
+    const substituteModal = document.getElementById('substituteModal');
+    const playerToReplaceSelect = document.getElementById('playerToReplaceSelect');
+    const substitutePlayerSelect = document.getElementById('substitutePlayerSelect');
+    const activeGameSection = document.getElementById('activeGameSection');
+    const newGamePrompt = document.getElementById('newGamePrompt');
+    const opponentNameDisplay = document.getElementById('opponentNameDisplay');
+    const currentBatterNameDisplay = document.getElementById('currentBatterName');
+    const endGameModal = document.getElementById('endGameModal');
+    const endGameOpponentName = document.getElementById('endGameOpponentName');
+    const gameHistoryList = document.getElementById('gameHistoryList');
+
+    // Inicializar Firebase
+    try {
+        const app = initializeApp(firebaseConfig);
+        db = getFirestore(app);
+        auth = getAuth(app);
+    } catch (e) {
+        console.error("Error al inicializar Firebase:", e);
+        connectionStatusSpan.textContent = "Error al conectar. Verifica tu configuración.";
+    }
+
+    // Manejar la autenticación
+    onAuthStateChanged(auth, async (user) => {
+        if (user) {
+            userId = user.uid;
+            userIdDisplay.textContent = userId;
+            connectionStatusSpan.textContent = "Conexión exitosa";
+            setupRealtimeListeners();
+            console.log(`Usuario autenticado con ID: ${userId}`);
+            showPage('roster');
+        } else {
+            try {
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (e) {
+                console.error("Error al autenticar:", e);
+                connectionStatusSpan.textContent = "Error de autenticación. Habilita el inicio de sesión anónimo.";
+            }
+        }
+    });
+
+    // Cambiar de página
+    function showPage(pageName) {
+        for (let page in pages) {
+            pages[page].classList.add('hidden');
+            navButtons[page].classList.remove('active');
+        }
+        pages[pageName].classList.remove('hidden');
+        navButtons[pageName].classList.add('active');
+        if (pageName === 'history') {
+            loadGameHistory();
+        }
+    }
+
+    navButtons.roster.addEventListener('click', () => showPage('roster'));
+    navButtons.game.addEventListener('click', () => showPage('game'));
+    navButtons.stats.addEventListener('click', () => showPage('stats'));
+    navButtons.history.addEventListener('click', () => showPage('history'));
+
+    function setupRealtimeListeners() {
+        if (!userId) return;
+
+        // Listener para el roster completo
+        const rosterRef = doc(db, `artifacts/${appId}/users/${userId}/roster/players`);
+        onSnapshot(rosterRef, (docSnap) => {
+            if (docSnap.exists()) {
+                roster = docSnap.data();
+                renderRoster();
+            }
+        }, (error) => {
+            console.error("Error al escuchar el roster:", error);
+        });
+
+        // Listener para las estadísticas totales
+        const totalStatsRef = doc(db, `artifacts/${appId}/users/${userId}/total_stats/cumulative_stats`);
+        onSnapshot(totalStatsRef, (docSnap) => {
+            if (docSnap.exists()) {
+                Object.assign(totalStats, docSnap.data());
+                updateTotalTable();
+            }
+        }, (error) => {
+            console.error("Error al escuchar estadísticas totales:", error);
+        });
+    }
+
+    // Funciones de gestión del Roster
+    window.addPlayerToRoster = async function() {
+        const input = document.getElementById('rosterPlayerInput').value.trim();
+        const [name, number] = input.split('-').map(s => s.trim());
+
+        if (!name || !number || isNaN(parseInt(number)) || roster[name]) {
+            alert("Entrada inválida. Ingrese el nombre y el número del jugador (ej. Juan Pérez - 5).");
+            return;
+        }
+
+        const rosterRef = doc(db, `artifacts/${appId}/users/${userId}/roster/players`);
+        await setDoc(rosterRef, { [name]: { name: name, number: number } }, { merge: true });
+        document.getElementById('rosterPlayerInput').value = '';
+    }
+
+    window.deletePlayer = async function(playerName) {
+        if (!userId) return;
+        
+        const rosterRef = doc(db, `artifacts/${appId}/users/${userId}/roster/players`);
+        const totalStatsRef = doc(db, `artifacts/${appId}/users/${userId}/total_stats/cumulative_stats`);
+
+        try {
+            await updateDoc(rosterRef, {
+                [playerName]: deleteField()
+            });
+
+            await updateDoc(totalStatsRef, {
+                [playerName]: deleteField()
+            });
+
+            if (roster[playerName]) {
+                delete roster[playerName];
+                renderRoster();
+                updateTotalTable();
+            }
+            console.log(`Jugador ${playerName} eliminado exitosamente.`);
+        } catch (e) {
+            console.error("Error al eliminar el jugador:", e);
+        }
+    }
+
+    function renderRoster() {
+        rosterList.innerHTML = '';
+        const playerNames = Object.keys(roster).sort((a, b) => parseInt(roster[a].number) - parseInt(roster[b].number));
+        rosterCountSpan.textContent = playerNames.length;
+        playerNames.forEach((name, index) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-center justify-between gap-4';
+            li.innerHTML = `
+                <span>${name} (#${roster[name].number})</span>
+                <button onclick="deletePlayer('${name}')" class="bg-red-500 hover:bg-red-700 text-white font-bold py-1 px-2 rounded text-sm">Eliminar</button>
+            `;
+            rosterList.appendChild(li);
+        });
+    }
+
+    // Funciones de gestión del Juego
+    newGameButton.addEventListener('click', () => newGameModal.classList.remove('hidden'));
+    
+    window.startNewGameProcess = function() {
+        const name = opponentInput.value.trim();
+        if (!name) {
+            alert("Por favor, ingresa el nombre del equipo contrario.");
+            return;
+        }
+        opponentName = name;
+        newGameModal.classList.add('hidden');
+        showStartersModal();
+    }
+
+    function showStartersModal() {
+        const rosterPlayers = Object.keys(roster);
+        if (rosterPlayers.length < 9) {
+            alert(`Necesitas al menos 9 jugadores en el roster para iniciar un juego. Actualmente tienes ${rosterPlayers.length}.`);
+            return;
+        }
+        
+        startersLineupDiv.innerHTML = '';
+        const playerOptions = rosterPlayers.map(name => `<option value="${name}">${name} (#${roster[name].number})</option>`).join('');
+
+        for (let i = 1; i <= 9; i++) {
+            const lineupPositionDiv = document.createElement('div');
+            lineupPositionDiv.innerHTML = `
+                <label for="starter-${i}" class="block font-medium mb-1">${i}. Posición:</label>
+                <select id="starter-${i}" class="w-full lineup-select">
+                    <option value="">Seleccionar Jugador</option>
+                    ${playerOptions}
+                </select>
+            `;
+            startersLineupDiv.appendChild(lineupPositionDiv);
+        }
+
+        startersModal.classList.remove('hidden');
+        
+        const selects = document.querySelectorAll('.lineup-select');
+        selects.forEach(select => {
+            select.addEventListener('change', updateSelectOptions);
+        });
+        updateSelectOptions();
+    }
+
+    function updateSelectOptions() {
+        const selects = document.querySelectorAll('.lineup-select');
+        const selectedPlayers = Array.from(selects).map(s => s.value).filter(Boolean);
+
+        selects.forEach(select => {
+            const currentValue = select.value;
+            Array.from(select.options).forEach(option => {
+                if (option.value && selectedPlayers.includes(option.value) && option.value !== currentValue) {
+                    option.disabled = true;
+                } else {
+                    option.disabled = false;
+                }
+            });
+        });
+    }
+
+    window.setStarters = async function() {
+        const selects = document.querySelectorAll('.lineup-select');
+        const selectedPlayers = Array.from(selects).map(s => s.value);
+
+        if (new Set(selectedPlayers).size !== 9 || selectedPlayers.some(p => !p)) {
+            alert("Por favor, selecciona 9 jugadores únicos para el lineup.");
+            return;
+        }
+        
+        const totalStatsRef = doc(db, `artifacts/${appId}/users/${userId}/total_stats/cumulative_stats`);
+        try {
+            const totalDoc = await getDoc(totalStatsRef);
+            if (totalDoc.exists()) {
+                const totalData = totalDoc.data();
+                for (const player in totalData) {
+                    if (totalData.hasOwnProperty(player)) {
+                        totalData[player].games = (totalData[player].games || 0) + 1;
+                    }
+                }
+                await setDoc(totalStatsRef, totalData, { merge: true });
+            }
+        } catch (e) {
+            console.error("Error al actualizar el conteo de juegos:", e);
+        }
+
+        currentGameId = `game-${Date.now()}`;
+        currentGameStats = {};
+        currentLineup = selectedPlayers;
+        currentBatterIndex = 0;
+        
+        await setDoc(doc(db, `artifacts/${appId}/users/${userId}/games/${currentGameId}`), {
+            opponent: opponentName,
+            lineup: currentLineup,
+            stats: {}
+        });
+
+        const currentGameRef = doc(db, `artifacts/${appId}/users/${userId}/games/${currentGameId}`);
+        onSnapshot(currentGameRef, (docSnap) => {
+            if (docSnap.exists()) {
+                currentGameStats = docSnap.data().stats || {};
+                opponentName = docSnap.data().opponent;
+                currentLineup = docSnap.data().lineup;
+                updateGameTable();
+                renderLineup();
+                opponentNameDisplay.textContent = opponentName;
+            }
+        }, (error) => {
+            console.error("Error al escuchar estadísticas del juego actual:", error);
+        });
+        
+        renderLineup();
+        lineupSection.classList.remove('hidden');
+        startersModal.classList.add('hidden');
+        activeGameSection.classList.remove('hidden');
+        newGamePrompt.classList.add('hidden');
+        showPage('game');
+    }
+    
+    window.endGame = function() {
+        // Mostrar modal de estadísticas del juego terminado
+        endGameOpponentName.textContent = opponentName;
+        renderEndGameTable();
+        endGameModal.classList.remove('hidden');
+        
+        // Limpiar estado del juego actual
+        currentGameId = null;
+        currentGameStats = {};
+        currentLineup = [];
+        currentBatterIndex = 0;
+        opponentName = null;
+        
+        // Regresar a la pantalla de "Nuevo Juego"
+        updateGameTable();
+        lineupSection.classList.add('hidden');
+        activeGameSection.classList.add('hidden');
+        newGamePrompt.classList.remove('hidden');
+    }
+
+    function renderLineup() {
+        currentLineupDisplay.innerHTML = '';
+        currentLineup.forEach((player, index) => {
+            const li = document.createElement('li');
+            li.textContent = `${index + 1}. ${player}`;
+            li.className = currentBatterIndex === index ? 'font-bold text-blue-600' : '';
+            currentLineupDisplay.appendChild(li);
+        });
+        currentBatterNameDisplay.textContent = currentLineup[currentBatterIndex] || '';
+    }
+
+    window.recordPlateAppearance = async function(outcome) {
+        const name = currentLineup[currentBatterIndex];
+        if (!name || !userId) return;
+
+        let stats = currentGameStats[name] || { atBats: 0, hits: 0, doubles: 0, triples: 0, homeRuns: 0, walks: 0, outs: 0, strikeouts: 0, plateAppearances: 0, hitByPitch: 0, sacrifice: 0 };
+        
+        if (outcome === 'hit') {
+            stats.hits += 1;
+            stats.atBats += 1;
+        } else if (outcome === 'double') {
+            stats.hits += 1;
+            stats.doubles += 1;
+            stats.atBats += 1;
+        } else if (outcome === 'triple') {
+            stats.hits += 1;
+            stats.triples += 1;
+            stats.atBats += 1;
+        } else if (outcome === 'homeRun') {
+            stats.hits += 1;
+            stats.homeRuns += 1;
+            stats.atBats += 1;
+        } else if (outcome === 'walk') {
+            stats.walks += 1;
+        } else if (outcome === 'out') {
+            stats.outs += 1;
+            stats.atBats += 1;
+        } else if (outcome === 'strikeout') {
+            stats.strikeouts += 1;
+            stats.atBats += 1;
+        } else if (outcome === 'hitByPitch') {
+            stats.hitByPitch += 1;
+        } else if (outcome === 'sacrifice') {
+            stats.sacrifice += 1;
+        }
+
+        stats.plateAppearances = stats.atBats + stats.walks + stats.hitByPitch + stats.sacrifice;
+        currentGameStats[name] = stats;
+
+        const totalStatsRef = doc(db, `artifacts/${appId}/users/${userId}/total_stats/cumulative_stats`);
+        const currentGameRef = doc(db, `artifacts/${appId}/users/${userId}/games/${currentGameId}`);
+
+        try {
+            await runTransaction(db, async (transaction) => {
+                const totalDoc = await transaction.get(totalStatsRef);
+                let currentDoc = await transaction.get(currentGameRef);
+
+                let totalData = totalDoc.exists() ? totalDoc.data() : {};
+                let currentData = currentDoc.exists() ? currentDoc.data() : { stats: {} };
+
+                currentData.stats[name] = stats;
+                transaction.set(currentGameRef, currentData, { merge: true });
+
+                const currentTotalStats = totalData[name] || { atBats: 0, hits: 0, doubles: 0, triples: 0, homeRuns: 0, walks: 0, outs: 0, strikeouts: 0, games: 0, hitByPitch: 0, sacrifice: 0 };
+                currentTotalStats.atBats = (currentTotalStats.atBats || 0) + (['hit', 'double', 'triple', 'homeRun', 'out', 'strikeout'].includes(outcome) ? 1 : 0);
+                currentTotalStats.hits = (currentTotalStats.hits || 0) + (['hit', 'double', 'triple', 'homeRun'].includes(outcome) ? 1 : 0);
+                currentTotalStats.doubles = (currentTotalStats.doubles || 0) + (outcome === 'double' ? 1 : 0);
+                currentTotalStats.triples = (currentTotalStats.triples || 0) + (outcome === 'triple' ? 1 : 0);
+                currentTotalStats.homeRuns = (currentTotalStats.homeRuns || 0) + (outcome === 'homeRun' ? 1 : 0);
+                currentTotalStats.walks = (currentTotalStats.walks || 0) + (outcome === 'walk' ? 1 : 0);
+                currentTotalStats.outs = (currentTotalStats.outs || 0) + (outcome === 'out' ? 1 : 0);
+                currentTotalStats.strikeouts = (currentTotalStats.strikeouts || 0) + (outcome === 'strikeout' ? 1 : 0);
+                currentTotalStats.hitByPitch = (currentTotalStats.hitByPitch || 0) + (outcome === 'hitByPitch' ? 1 : 0);
+                currentTotalStats.sacrifice = (currentTotalStats.sacrifice || 0) + (outcome === 'sacrifice' ? 1 : 0);
+                
+                totalData[name] = currentTotalStats;
+                transaction.set(totalStatsRef, totalData);
+            });
+            console.log("Transacción completada exitosamente.");
+        } catch (e) {
+            console.error("La transacción falló: ", e);
+        }
+
+        nextBatter();
+    }
+
+    function nextBatter() {
+        currentBatterIndex = (currentBatterIndex + 1) % currentLineup.length;
+        renderLineup();
+    }
+
+    window.showSubstituteModal = function() {
+        playerToReplaceSelect.innerHTML = '';
+        substitutePlayerSelect.innerHTML = '';
+        
+        currentLineup.forEach(player => {
+            const option = document.createElement('option');
+            option.value = player;
+            option.textContent = `${player} (#${roster[player].number})`;
+            playerToReplaceSelect.appendChild(option);
+        });
+
+        const availableSubs = Object.keys(roster).filter(player => !currentLineup.includes(player));
+        availableSubs.forEach(player => {
+            const option = document.createElement('option');
+            option.value = player;
+            option.textContent = `${player} (#${roster[player].number})`;
+            substitutePlayerSelect.appendChild(option);
+        });
+
+        substituteModal.classList.remove('hidden');
+    }
+
+    window.hideSubstituteModal = function() {
+        substituteModal.classList.add('hidden');
+    }
+
+    window.performSubstitution = async function() {
+        const playerToReplace = playerToReplaceSelect.value;
+        const substitutePlayer = substitutePlayerSelect.value;
+
+        if (!playerToReplace || !substitutePlayer) {
+            alert("Por favor, selecciona ambos jugadores para la sustitución.");
+            return;
+        }
+
+        const indexToReplace = currentLineup.indexOf(playerToReplace);
+        if (indexToReplace !== -1) {
+            currentLineup[indexToReplace] = substitutePlayer;
+        }
+
+        const currentGameRef = doc(db, `artifacts/${appId}/users/${userId}/games/${currentGameId}`);
+        await updateDoc(currentGameRef, {
+            lineup: currentLineup
+        });
+
+        hideSubstituteModal();
+        renderLineup();
+        console.log(`Sustitución realizada: ${playerToReplace} fue reemplazado por ${substitutePlayer}`);
+    }
+
+    function updateGameTable() {
+        currentGameStatsTableBody.innerHTML = '';
+        const players = Object.keys(currentGameStats).sort((a, b) => {
+            const nameA = a;
+            const nameB = b;
+            const lineupIndexA = currentLineup.indexOf(nameA);
+            const lineupIndexB = currentLineup.indexOf(nameB);
+            
+            if (lineupIndexA !== -1 && lineupIndexB !== -1) {
+                return lineupIndexA - lineupIndexB;
+            } else if (lineupIndexA !== -1) {
+                return -1;
+            } else if (lineupIndexB !== -1) {
+                return 1;
+            }
+            return 0;
+        });
+
+        players.forEach(name => {
+            const stats = currentGameStats[name];
+            const avg = calculateAVG(stats).toFixed(3);
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="text-sm font-medium">${name} (#${roster[name].number})</td>
+                <td class="text-sm">${stats.atBats}</td>
+                <td class="text-sm">${stats.hits}</td>
+                <td class="text-sm">${stats.walks}</td>
+                <td class="text-sm">${avg}</td>
+            `;
+            currentGameStatsTableBody.appendChild(row);
+        });
+    }
+
+    function renderEndGameTable() {
+        endGameStatsTableBody.innerHTML = '';
+        const sortedPlayers = Object.keys(currentGameStats).sort((a, b) => {
+            const statsA = currentGameStats[a];
+            const statsB = currentGameStats[b];
+            return calculateAVG(statsB) - calculateAVG(statsA);
+        });
+        
+        sortedPlayers.forEach(name => {
+            const stats = currentGameStats[name];
+            const avg = calculateAVG(stats).toFixed(3);
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="text-sm font-medium">${name}</td>
+                <td class="text-sm">${stats.atBats || 0}</td>
+                <td class="text-sm">${stats.hits || 0}</td>
+                <td class="text-sm">${stats.doubles || 0}</td>
+                <td class="text-sm">${stats.triples || 0}</td>
+                <td class="text-sm">${stats.homeRuns || 0}</td>
+                <td class="text-sm">${stats.walks || 0}</td>
+                <td class="text-sm">${stats.strikeouts || 0}</td>
+                <td class="text-sm">${stats.outs || 0}</td>
+                <td class="text-sm">${avg}</td>
+            `;
+            endGameStatsTableBody.appendChild(row);
+        });
+    }
+
+    window.hideEndGameModal = function() {
+        endGameModal.classList.add('hidden');
+    }
+
+    window.loadGameHistory = async function() {
+        gameHistoryList.innerHTML = 'Cargando historial...';
+        const gamesCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/games`);
+        try {
+            const querySnapshot = await getDocs(gamesCollectionRef);
+            if (querySnapshot.empty) {
+                gameHistoryList.innerHTML = 'No hay juegos guardados.';
+                return;
+            }
+            
+            gameHistoryList.innerHTML = '';
+            querySnapshot.forEach((doc) => {
+                const gameData = doc.data();
+                const gameId = doc.id;
+                const gameDate = new Date(parseInt(gameId.split('-')[1]));
+                const formattedDate = gameDate.toLocaleString('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
+                
+                const li = document.createElement('li');
+                li.className = 'bg-white p-4 rounded-lg shadow-sm cursor-pointer hover:bg-gray-100 transition-colors';
+                li.innerHTML = `Juego vs. **${gameData.opponent}** el ${formattedDate}`;
+                li.onclick = () => showHistoricalGameStats(gameData);
+                gameHistoryList.appendChild(li);
+            });
+        } catch (e) {
+            console.error("Error al cargar el historial de juegos:", e);
+            gameHistoryList.innerHTML = 'Error al cargar el historial.';
+        }
+    }
+
+    window.showHistoricalGameStats = function(gameData) {
+        endGameOpponentName.textContent = gameData.opponent;
+        endGameStatsTableBody.innerHTML = '';
+        
+        const sortedPlayers = Object.keys(gameData.stats).sort((a, b) => {
+            const statsA = gameData.stats[a];
+            const statsB = gameData.stats[b];
+            return calculateAVG(statsB) - calculateAVG(statsA);
+        });
+        
+        sortedPlayers.forEach(name => {
+            const stats = gameData.stats[name];
+            const avg = calculateAVG(stats).toFixed(3);
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="text-sm font-medium">${name}</td>
+                <td class="text-sm">${stats.atBats || 0}</td>
+                <td class="text-sm">${stats.hits || 0}</td>
+                <td class="text-sm">${stats.doubles || 0}</td>
+                <td class="text-sm">${stats.triples || 0}</td>
+                <td class="text-sm">${stats.homeRuns || 0}</td>
+                <td class="text-sm">${stats.walks || 0}</td>
+                <td class="text-sm">${stats.strikeouts || 0}</td>
+                <td class="text-sm">${stats.outs || 0}</td>
+                <td class="text-sm">${avg}</td>
+            `;
+            endGameStatsTableBody.appendChild(row);
+        });
+
+        endGameModal.classList.remove('hidden');
+    }
+
+    // Nueva función para borrar todo el historial de juegos y las estadísticas totales
+    window.deleteAllGames = async function() {
+        if (!confirm("¿Estás seguro de que quieres borrar todo el historial de juegos? Esto también restablecerá todas las estadísticas generales.")) {
+            return;
+        }
+
+        if (!userId) {
+            console.error("Usuario no autenticado.");
+            return;
+        }
+
+        const gamesCollectionRef = collection(db, `artifacts/${appId}/users/${userId}/games`);
+        const querySnapshot = await getDocs(gamesCollectionRef);
+        const batch = writeBatch(db);
+
+        // Eliminar todos los documentos de juegos
+        querySnapshot.forEach((doc) => {
+            batch.delete(doc.ref);
+        });
+
+        // Restablecer el documento de estadísticas totales
+        const totalStatsRef = doc(db, `artifacts/${appId}/users/${userId}/total_stats/cumulative_stats`);
+        batch.set(totalStatsRef, {});
+
+        await batch.commit();
+        alert("Historial de juegos y estadísticas generales borrados exitosamente.");
+        showPage('roster'); // Redirigir a la página de inicio o roster
+    }
+
+
+    function updateTotalTable() {
+        totalStatsTableBody.innerHTML = '';
+        const sortedPlayers = Object.keys(totalStats).sort((a, b) => {
+            const statsA = totalStats[a];
+            const statsB = totalStats[b];
+            return calculateAVG(statsB) - calculateAVG(statsA);
+        });
+        
+        sortedPlayers.forEach(name => {
+            const stats = totalStats[name];
+            const avg = calculateAVG(stats).toFixed(3);
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td class="text-sm font-medium">${name} (#${roster[name].number})</td>
+                <td class="text-sm">${stats.games || 0}</td>
+                <td class="text-sm">${stats.atBats || 0}</td>
+                <td class="text-sm">${stats.hits || 0}</td>
+                <td class="text-sm">${stats.doubles || 0}</td>
+                <td class="text-sm">${stats.triples || 0}</td>
+                <td class="text-sm">${stats.homeRuns || 0}</td>
+                <td class="text-sm">${stats.walks || 0}</td>
+                <td class="text-sm">${stats.strikeouts || 0}</td>
+                <td class="text-sm">${stats.outs || 0}</td>
+                <td class="text-sm">${stats.hitByPitch || 0}</td>
+                <td class="text-sm">${stats.sacrifice || 0}</td>
+                <td class="text-sm">${avg}</td>
+            `;
+            totalStatsTableBody.appendChild(row);
+        });
+    }
+
+    function calculateAVG(stats) {
+        if (!stats || stats.atBats === 0) return 0.0;
+        return stats.hits / stats.atBats;
+    }
+</script>
+
+</body>
+</html>
